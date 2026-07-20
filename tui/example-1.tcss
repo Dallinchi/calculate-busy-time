@@ -1,0 +1,50 @@
+Screen {
+    align: center middle;
+}
+
+#main {
+    layout: horizontal;
+    background: transparent;
+    max-width: 180;
+    /* background: $primary; its works */
+}
+
+#left {
+    width: 25%;
+    border: round gray;
+    background: transparent;
+    margin: 1;
+}
+
+#left:focus {
+    border: round $accent;
+}
+
+#right {
+    width: 1fr;
+    margin: 1;
+    background: transparent;
+    layout: vertical;
+}
+
+#results {
+    height: 1fr;
+    border: round gray;
+    margin-bottom: 1;
+    background: transparent;
+    width: 100%;
+}
+
+#results:focus {
+    border: round $accent;
+}
+
+#search {
+    height: 3;
+    border: round gray;
+    background: transparent;
+}
+
+#search:focus {
+    border: round $accent;
+}

@@ -1,0 +1,18 @@
+[project]
+name = "cli-calculate-busy-time"
+version = "0.1.0"
+description = "CLI/TUI tool for tracking timesheets"
+authors = [
+    {name = "Dallinchi",email = "herooopr@gmail.com"}
+]
+license = "MIT"
+requires-python = "^3.13"
+dependencies = [
+    "textual-dev (>=1.8.0,<2.0.0)",
+    "textual[syntax] (>=8.2.8,<9.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

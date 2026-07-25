@@ -5,7 +5,7 @@ import sys
 from optparse import OptionParser
 
 from config import PID_FILE
-
+from tui import example_1
 
 def read_pid() -> int | None:
     try:
@@ -50,9 +50,14 @@ def main():
     _, args = parser.parse_args()
 
     if not args:
-        parser.error("window manager is required")
+        example_1.CombiningLayoutsExample().run()
+        return 0
 
-    wm = args[0]
+    wms = ["niri"]
+    if args[0] in wms:
+        wm = args[0]
+    else:
+        raise ValueError(f"Unsupported wm: {args[0]}")
 
     pid = read_pid()
 

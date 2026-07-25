@@ -30,7 +30,6 @@ Screen {
 #results {
     height: 1fr;
     border: round gray;
-    margin-bottom: 1;
     background: transparent;
     width: 100%;
 }

@@ -5,7 +5,7 @@ import sys
 from optparse import OptionParser
 
 from config import PID_FILE
-from tui import example_1
+from tui import app
 
 def read_pid() -> int | None:
     try:
@@ -28,8 +28,8 @@ def notify_process(pid: int) -> bool:
         return False
 
 
-def start_delay(wm: str) -> int:
-    child = os.path.join(os.path.dirname(__file__), "delay.py")
+def start_timesheet(wm: str) -> int:
+    child = os.path.join(os.path.dirname(__file__), "timesheet.py")
 
     process = subprocess.Popen(
         [sys.executable, child, wm],
@@ -50,7 +50,7 @@ def main():
     _, args = parser.parse_args()
 
     if not args:
-        example_1.CombiningLayoutsExample().run()
+        app.CombiningLayoutsExample().run()
         return 0
 
     wms = ["niri"]
@@ -64,7 +64,7 @@ def main():
     if pid and notify_process(pid):
         return
 
-    start_delay(wm)
+    start_timesheet(wm)
 
 
 if __name__ == "__main__":

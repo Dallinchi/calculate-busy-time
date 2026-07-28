@@ -5,12 +5,12 @@ Screen {
 #main {
     layout: horizontal;
     background: transparent;
-    max-width: 180;
+    /* max-width: 300; */
     /* background: $primary; its works */
 }
 
 #left {
-    width: 25%;
+    width: 20;
     border: round gray;
     background: transparent;
     margin: 1;

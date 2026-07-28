@@ -6,7 +6,7 @@ from textual import on
 from textual.app import App, ComposeResult
 from textual import events
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Header, SelectionList, ListView, ListItem, Input, Label, DataTable, RichLog
+from textual.widgets import Header, Footer, SelectionList, ListView, ListItem, Input, Label, DataTable, RichLog
 from textual.theme import Theme
 
 from config import TIMESHEETS_PATH
@@ -38,7 +38,9 @@ class Store:
     @classmethod
     def get_timesheets_links(cls) -> list:
         data = {}
-        for i in cls.get_timesheets_paths():
+        paths = cls.get_timesheets_paths()
+        paths.sort(reverse=True)
+        for i in paths:
             data[f"{i.split("_", 1)[1].removesuffix(".json")}"] = i
         return data
 
@@ -80,37 +82,86 @@ class Store:
 
         result = {}
         result["title"] = data["title"] if len(data["title"]) <= width else data["title"][:width-3] + "..."
-        result["app_id"] = data["app_id"] if len(data["app_id"]) <= 20 else data["app_id"][17] + "..."
+        result["app_id"] = data["app_id"] if len(data["app_id"]) <= 30 else data["app_id"][:27] + "..."
         result["time"] = format_duration(data["time"])
 
         return result
 
 class CombiningLayoutsExample(App):
-    CSS_PATH = "example-1.tcss"
+    CSS_PATH = "style.tcss"
 
     BINDINGS = [
         ("q", "quit", "Quit"),
         ("f", "focus_input", "Search"),
         ("/", "focus_input", "Search"),
+        ("a", "sort_by_appid", "Sort By AppID"),
+        ("n", "sort_by_title", "Sort By Title"),
+        ("t", "sort_by_time", "Sort By Time"),
+        ("l", "sort_by_lasttime", "Sort By Last Time"),
     ]
     
+    current_sorts: set = set()
+
     def on_mount(self) -> None:
         self.register_theme(ayu_dark_theme)  
         self.theme = "ayu-dark"
     
     # Количество символов/ширина колонны таблицы с именем окна
     def get_column_width(self):
-        self_width = self.size.width if self.size.width <=180 else 180
-        sidebar_width = int((self_width/100*25)+20+11+10) # Ширина сайдбара и отступы
-        return self_width-sidebar_width
+        # self_width = self.size.width if self.size.width <=180 else 180
+        # sidebar_width = int((self_width/100*25)+20+11+13) # Ширина сайдбара и отступы
+        # return self_width-sidebar_width
+        
+        return self.size.width - 75 
 
     def alignment_table(self, table):
         table.add_row(
-            " "*20,
+            " "*30,
             " "*(self.get_column_width()),
             " "*11,
         ) # Выравнивание колон 
         
+    def sort_reverse(self, sort_type: str):
+        """Determine if `sort_type` is ascending or descending."""
+        reverse = sort_type in self.current_sorts
+        if reverse:
+            self.current_sorts.remove(sort_type)
+        else:
+            self.current_sorts.add(sort_type)
+        return reverse
+
+    def action_sort_by_title(self) -> None:
+        """Sort DataTable without a key."""
+        table = self.query_one("#results", DataTable)
+        table.sort(
+            "title",
+            reverse=self.sort_reverse("time"),
+        )
+
+    def action_sort_by_time(self) -> None:
+        """Sort DataTable by last name of swimmer (via a lambda)."""
+        table = self.query_one(DataTable)
+        table.sort(
+            "time",
+            reverse=self.sort_reverse("time"),
+        )
+
+    def action_sort_by_lasttime(self) -> None:
+        """Sort DataTable by last name of swimmer (via a lambda)."""
+        table = self.query_one(DataTable)
+        table.sort(
+            "last-time",
+            reverse=self.sort_reverse("last time"),
+        )
+
+    def action_sort_by_appid(self) -> None:
+        """Sort DataTable by country which is a `Rich.Text` object."""
+        table = self.query_one(DataTable)
+        table.sort(
+            "app",
+            reverse=self.sort_reverse("app"),
+        )
+
     def action_focus_input(self) -> None:
         # Находим виджет по ID и передаем ему фокус
         self.query_one("#search").focus()
@@ -168,9 +219,9 @@ class CombiningLayoutsExample(App):
 
                 table = DataTable(id="results")
                 table.cursor_type = "row"
-                table.add_column("app")
-                table.add_column("title")
-                table.add_column("time")
+                table.add_column("app", key="app")
+                table.add_column("title", key="title")
+                table.add_column("time", key="time")
                 
                 self.alignment_table(table)
                 yield table
@@ -180,6 +231,7 @@ class CombiningLayoutsExample(App):
                     id="search",
                 )
 
+        yield Footer()
 
 if __name__ == "__main__":
     CombiningLayoutsExample().run()

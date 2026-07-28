@@ -15,14 +15,19 @@ opts, args = parser.parse_args()
 
 print("PID:", __import__("os").getpid())
 
+
 def handler_save(signum, frame):
     timesheet.add(wm)
 
+
 signal.signal(signal.SIGUSR1, handler_save)
+
 
 class Niri:
     def _niri_windows(self) -> dict:
-        output = subprocess.run(["niri", "msg", "--json", "windows"], capture_output=True, text=True)
+        output = subprocess.run(
+            ["niri", "msg", "--json", "windows"], capture_output=True, text=True
+        )
         windows = json.loads(output.stdout.strip())
 
         return windows
@@ -41,24 +46,24 @@ class Niri:
         else:
             return ""
 
+
 class WM:
-    def __new__(self, wm:str):
-        wms = {
-                "niri": Niri
-        }
+    def __new__(self, wm: str):
+        wms = {"niri": Niri}
 
         try:
             wm = wms[wm]
             return wm()
         except KeyError as e:
             raise ValueError(f"Unsupported wm: {wm}") from e
-            
-class Timesheet():
+
+
+class Timesheet:
     def __init__(self):
         self.time_start = time.monotonic()
         # TODO: Это нужно перенести в класс WM, а для этого, нужен интерфейс WM!
-        self.current_target = ''
-        self.current_appid = ''
+        self.current_target = ""
+        self.current_appid = ""
         self.targets = self.load()
 
     def load(self) -> dict:
@@ -67,23 +72,23 @@ class Timesheet():
         filename = get_timesheet_file()
 
         if os.path.exists(filename):
-            with open(filename, 'r') as file:
+            with open(filename, "r") as file:
                 return json.load(file)
         return {}
 
     def save(self):
         """Сохраняет цели и время в файл."""
-        
+
         filename = get_timesheet_file()
-        temp_filename = filename + '.tmp'
-        
+        temp_filename = filename + ".tmp"
+
         # Обновляем словарь, когда идет запись в новый файл
         if not os.path.exists(filename):
             self.targets = {}
-            
-        with open(temp_filename, 'w') as file:
+
+        with open(temp_filename, "w") as file:
             json.dump(self.targets, file)
-        os.replace(temp_filename, filename) 
+        os.replace(temp_filename, filename)
 
     # TODO: wm пока только одна, но в будущем тут нужно вписать интерфейс!
     def add(self, wm: Niri):
@@ -92,27 +97,28 @@ class Timesheet():
         if self.current_target:
             if not self.targets.get(self.current_target):
                 self.targets[self.current_target] = {}
-                
+
             current_time = self.targets[self.current_target].get("time") or 0
-        
+
             self.targets[self.current_target] = {
                 "time": current_time + int(time.monotonic() - self.time_start),
                 "title": self.current_target,
                 "app_id": self.current_appid,
-                }
-            
+            }
+
         self.time_start = time.monotonic()
-        self.current_target = wm.get_window_title() 
+        self.current_target = wm.get_window_title()
         self.current_appid = wm.get_window_appid()
 
         self.save()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     sys.stdout.write("READY\n")
     sys.stdout.flush()
-    
+
     timesheet = Timesheet()
-    wm = WM(wm = args[0])
+    wm = WM(wm=args[0])
 
     while True:
         sleep(15)

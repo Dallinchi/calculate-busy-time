@@ -7,6 +7,7 @@ from optparse import OptionParser
 from config import PID_FILE
 from tui import app
 
+
 def read_pid() -> int | None:
     try:
         with open(PID_FILE) as f:

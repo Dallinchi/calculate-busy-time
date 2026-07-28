@@ -144,3 +144,4 @@ cython_debug/
 # Users files
 media/uploads/
 timesheets/*
+child_process.pid

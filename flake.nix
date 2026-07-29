@@ -1,104 +1,113 @@
 {
-  description = "A Nix-flake-based Python development environment";
+  description = "hello world application using uv2nix";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+
+    pyproject-nix = {
+      url = "github:pyproject-nix/pyproject.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    uv2nix = {
+      url = "github:pyproject-nix/uv2nix";
+      inputs.pyproject-nix.follows = "pyproject-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    pyproject-build-systems = {
+      url = "github:pyproject-nix/build-system-pkgs";
+      inputs.pyproject-nix.follows = "pyproject-nix";
+      inputs.uv2nix.follows = "uv2nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
-    { self, ... }@inputs:
-
+    {
+      nixpkgs,
+      pyproject-nix,
+      uv2nix,
+      pyproject-build-systems,
+      ...
+    }:
     let
-      inherit (inputs.nixpkgs) lib;
+      inherit (nixpkgs) lib;
+      forAllSystems = lib.genAttrs lib.systems.flakeExposed;
 
-      supportedSystems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "aarch64-darwin"
-      ];
+      workspace = uv2nix.lib.workspace.loadWorkspace { workspaceRoot = ./.; };
 
-      forEachSupportedSystem =
-        f:
-        lib.genAttrs supportedSystems (
-          system:
-          f {
-            inherit system;
-            pkgs = import inputs.nixpkgs { inherit system; };
-          }
-        );
+      overlay = workspace.mkPyprojectOverlay {
+        sourcePreference = "wheel";
+      };
 
-      /*
-        Change this value ({major}.{min}) to
-        update the Python virtual-environment
-        version. When you do this, make sure
-        to delete the `.venv` directory to
-        have the hook rebuild it for the new
-        version, since it won't overwrite an
-        existing one. After this, reload the
-        development shell to rebuild it.
-        You'll see a warning asking you to
-        do this when version mismatches are
-        present. For safety, removal should
-        be a manual step, even if trivial.
-      */
-      version = "3.13";
+      editableOverlay = workspace.mkEditablePyprojectOverlay {
+        root = "$REPO_ROOT";
+      };
+
+      pythonSets = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          python = pkgs.python313;
+        in
+        (pkgs.callPackage pyproject-nix.build.packages {
+          inherit python;
+        }).overrideScope
+          (
+            lib.composeManyExtensions [
+              pyproject-build-systems.overlays.wheel
+              overlay
+              
+              (final: prev: {
+                hatchling = prev.hatchling.overrideAttrs (oldAttrs: {
+                  propagatedBuildInputs = (oldAttrs.propagatedBuildInputs or []) ++ [
+                    final.editables
+                  ];
+                });
+              })
+            ]
+          )
+      );
+
     in
     {
-      devShells = forEachSupportedSystem (
-        { pkgs, system }:
+      devShells = forAllSystems (
+        system:
         let
-          concatMajorMinor =
-            v:
-            lib.pipe v [
-              lib.versions.splitVersion
-              (lib.sublist 0 2)
-              lib.concatStrings
-            ];
-
-          python = pkgs."python${concatMajorMinor version}";
+          pkgs = nixpkgs.legacyPackages.${system};
+          pythonSet = pythonSets.${system}.overrideScope editableOverlay;
+          virtualenv = pythonSet.mkVirtualEnv "hello-world-dev-env" workspace.deps.all;
         in
         {
-          default = pkgs.mkShellNoCC {
-            venvDir = ".venv";
-
-            postShellHook = ''
-              venvVersionWarn() {
-              	local venvVersion
-              	venvVersion="$("$venvDir/bin/python" -c 'import platform; print(platform.python_version())')"
-
-              	[[ "$venvVersion" == "${python.version}" ]] && return
-
-              	cat <<EOF
-              Warning: Python version mismatch: [$venvVersion (venv)] != [${python.version}]
-                       Delete '$venvDir' and reload to rebuild for version ${python.version}
-              EOF
-              }
-
-              venvVersionWarn
+          default = pkgs.mkShell {
+            packages = [
+              virtualenv
+              pkgs.uv
+            ];
+            env = {
+              UV_NO_SYNC = "1";
+              UV_PYTHON = pythonSet.python.interpreter;
+              UV_PYTHON_DOWNLOADS = "never";
+            };
+            shellHook = ''
+              unset PYTHONPATH
+              export REPO_ROOT=$(git rev-parse --show-toplevel)
             '';
-
-            packages =
-              (with python.pkgs; [
-                venvShellHook
-                pip
-                
-                pkgs.poetry
-                pkgs.black
-
-                # Add whatever else you'd like here.
-                # pkgs.basedpyright
-
-                # pkgs.black
-                # or
-                # python.pkgs.black
-
-                # pkgs.ruff
-                # or
-                # python.pkgs.ruff
-              ])
-              ++ [ self.formatter.${system} ];
           };
         }
       );
 
-      formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt);
+      packages = forAllSystems (system: rec {
+        calculate-busy-time-env = pythonSets.${system}.mkVirtualEnv "cli-calculate-busy-time-env" workspace.deps.default;
+        
+        calculate-busy-time = calculate-busy-time-env.overrideAttrs (oldAttrs: {
+          meta = (oldAttrs.meta or {}) // {
+              mainProgram = "calculate-busy-time";
+            };
+        });
+
+        default = calculate-busy-time;
+      });
     };
 }

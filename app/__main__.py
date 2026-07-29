@@ -4,8 +4,8 @@ import subprocess
 import sys
 from optparse import OptionParser
 
-from config import PID_FILE
-from tui import app
+from app.config import PID_FILE
+from app.tui import app
 
 
 def read_pid() -> int | None:

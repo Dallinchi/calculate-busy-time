@@ -8,7 +8,7 @@ from optparse import OptionParser
 from datetime import timedelta, datetime
 import signal
 
-from config import get_timesheet_file
+from app.config import get_timesheet_file
 
 parser = OptionParser()
 opts, args = parser.parse_args()

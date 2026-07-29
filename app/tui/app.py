@@ -19,7 +19,7 @@ from textual.widgets import (
 )
 from textual.theme import Theme
 
-from config import TIMESHEETS_PATH
+from app.config import TIMESHEETS_PATH
 
 ayu_dark_theme = Theme(
     name="ayu-dark",

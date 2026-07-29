@@ -121,9 +121,11 @@ class CombiningLayoutsExample(App):
     ]
     
     # width table columns
-    APP_WIDTH = 30
+    APP_WIDTH = 20 # percent of table - 11 
+    TITLE_WIDTH = 80 # percent of table - 11 
     TIME_WIDTH = 11
-    SIDEBAR_WIDTH = 75
+
+    SIDEBAR_WIDTH = 42
 
     store = Store()
     table: DataTable
@@ -136,7 +138,7 @@ class CombiningLayoutsExample(App):
         for entry in data.values():
             timesheet = self.store.format(
                 entry,
-                self.size.width - self.SIDEBAR_WIDTH,
+                int((self.size.width-self.SIDEBAR_WIDTH)/100*self.TITLE_WIDTH),
             )
 
             self.table.add_row(
@@ -224,8 +226,8 @@ class CombiningLayoutsExample(App):
 
                 table = DataTable(id="results")
                 table.cursor_type = "row"
-                table.add_column("app", key="app", width=self.APP_WIDTH)
-                table.add_column("title", key="title", width=self.size.width-self.SIDEBAR_WIDTH)
+                table.add_column("app", key="app", width=int((self.size.width-self.SIDEBAR_WIDTH)/100*self.APP_WIDTH))
+                table.add_column("title", key="title", width=int((self.size.width-self.SIDEBAR_WIDTH)/100*self.TITLE_WIDTH))
                 table.add_column("time", key="time", width=self.TIME_WIDTH)
 
                 yield table

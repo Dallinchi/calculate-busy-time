@@ -1,5 +1,5 @@
 {
-  description = "hello world application using uv2nix";
+  description = "calculate-busy-time application using uv2nix";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -77,7 +77,7 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           pythonSet = pythonSets.${system}.overrideScope editableOverlay;
-          virtualenv = pythonSet.mkVirtualEnv "hello-world-dev-env" workspace.deps.all;
+          virtualenv = pythonSet.mkVirtualEnv "calculate-busy-time-dev-env" workspace.deps.all;
         in
         {
           default = pkgs.mkShell {
